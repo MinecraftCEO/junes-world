@@ -12,7 +12,7 @@
  */
 import type { Mesh, Object3D } from 'three';
 import { WEAPON_IDS } from '../core/gear';
-import type { WeaponHold, WeaponId } from '../core/gear';
+import type { Hand, WeaponHold, WeaponId } from '../core/gear';
 import { loadGltf } from './kaykit';
 
 /** Assets live in /public, so Vite serves them without hashing. */
@@ -97,8 +97,36 @@ export function loadWeaponModels(): Promise<WeaponModels> {
 }
 
 /** Bone name of one hand in the KayKit rig. */
-function handBone(hand: WeaponHold['hand']): string {
+function handSocketName(hand: Hand): string {
   return hand === 'left' ? 'handslot.l' : 'handslot.r';
+}
+
+/** Lower case, letters and digits only - so "handslot.r" and "handslotr" match. */
+function normaliseName(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/**
+ * Finds the weapon socket of a rig.
+ *
+ * three.js strips the dots out of glTF node names while loading
+ * (`handslot.r` becomes `handslotr`) but keeps the original spelling in
+ * `userData.name`. Both are compared here - without this a weapon silently
+ * stayed in the void and the hero walked around empty handed.
+ */
+export function findHandSocket(model: Object3D, hand: Hand): Object3D | null {
+  const wanted = normaliseName(handSocketName(hand));
+  let socket: Object3D | null = null;
+  model.traverse((child) => {
+    if (socket) {
+      return;
+    }
+    const original = typeof child.userData.name === 'string' ? child.userData.name : '';
+    if (normaliseName(original) === wanted || normaliseName(child.name) === wanted) {
+      socket = child;
+    }
+  });
+  return socket;
 }
 
 /** Hangs one weapon into the socket of a cloned character model. */
@@ -111,8 +139,11 @@ export function attachWeapon(
   if (!scene) {
     return null;
   }
-  const slot = model.getObjectByName(handBone(hold.hand));
+  const slot = findHandSocket(model, hold.hand);
   if (!slot) {
+    console.warn(
+      `[DungeonStarter] "${hold.weapon}" found no ${handSocketName(hold.hand)} on this model.`,
+    );
     return null;
   }
 

@@ -172,6 +172,13 @@ räumt sich wieder ab), 9 Effekt-Formen, 128 Sprite-Texturen, Pool-Wiederverwend
   Monster eine gueltige Waffe, vier Arten pro Raum (Boss ausgenommen). Zusaetzlich
   headless gegen die echten Socket-Achsen geprueft: Klinge zeigt nach oben,
   Schild nach vorn, Bogen steht aufrecht.
+- **Fallstrick (behoben)**: three.js entfernt beim Laden die reservierten
+  Zeichen aus glTF-Knotennamen - `handslot.r` heisst im Speicher `handslotr`
+  (Original bleibt in `userData.name`). `findHandSocket` in `weapons.ts`
+  vergleicht deshalb beide Schreibweisen normalisiert; vorher lief
+  `getObjectByName('handslot.r')` ins Leere und alle Waffen blieben unsichtbar.
+  Headless bewiesen: geparstes Knight-/Skelett-GLB liefert die Sockets
+  `handslotr` / `handslotl`, Klinge (0, 1, 0) = senkrecht nach oben.
 
 
 - Raum-Größe kommt jetzt aus dem Bauplan (siehe Schritt 3), Wandring 1 Kachel
