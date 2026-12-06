@@ -74,6 +74,7 @@ import {
   MONSTER_KINDS,
   MONSTER_ROOM_KINDS,
   WEAPON_IDS,
+  attackStyleFor,
   classWeapons,
   monsterWeapons,
 } from '../tmp/gear.mjs';
@@ -555,6 +556,49 @@ check(
   'a room can spawn four different monsters',
   MONSTER_ROOM_KINDS.length === 4 && !MONSTER_ROOM_KINDS.includes('boss'),
   MONSTER_ROOM_KINDS.join(', '),
+);
+
+// The attack animation follows the weapon: a bow shoots, a staff casts, a two
+// handed axe swings big. If a class changes its gear, this check fires.
+const expectedStyles = {
+  wayfarer: 'bow',
+  spellsword: 'magic',
+  ironclad: 'oneHanded',
+  dawnpriest: 'magic',
+  beastcaller: 'twoHanded',
+  spellbinder: 'magic',
+  sunweaver: 'magic',
+  hexweaver: 'oneHanded',
+};
+const styleProblems = [];
+for (const entry of CLASSES) {
+  const style = attackStyleFor(classWeapons(entry.id));
+  if (style !== expectedStyles[entry.id]) {
+    styleProblems.push(`${entry.id}: ${style} instead of ${expectedStyles[entry.id]}`);
+  }
+}
+check(
+  'every class swings the animation family of its weapons',
+  styleProblems.length === 0,
+  styleProblems.slice(0, 3).join(' | ') || `${CLASSES.length} classes`,
+);
+
+const monsterStyleProblems = [];
+for (const kind of MONSTER_KINDS) {
+  const holds = monsterWeapons(kind);
+  const style = attackStyleFor(holds);
+  if (holds.length === 0 && style !== 'unarmed') {
+    monsterStyleProblems.push(`${kind}: ${style}`);
+  }
+  if (holds.length > 0 && style === 'unarmed') {
+    monsterStyleProblems.push(`${kind}: unarmed with weapons`);
+  }
+}
+check(
+  'every monster swings what it carries',
+  monsterStyleProblems.length === 0,
+  monsterStyleProblems.slice(0, 3).join(' | ') ||
+    MONSTER_KINDS.map((kind) => `${kind}:${attackStyleFor(monsterWeapons(kind))}`).join(', '),
 );
 
 const repeatA = createRoomBlueprint(4242, 'buffer');

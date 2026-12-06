@@ -9,7 +9,9 @@ sehen wie Dungeons aus** - eigenes Grab-Mobiliar aus reiner Geometrie, Banner in
 jedem Raum, deutlich weniger Fass-Lager, dazu Blut, Moos, Spinnweben und Ketten;
 Schritt 15: **Waffe je Klasse + vier Skelett-Monster** - der Held haelt je nach
 Klasse Bogen, Schwert und Schild, Stab, Dolch; die Gegner sind echte KayKit-
-Skelette (Minion, Rogue, Warrior, Mage) mit Waffe und Lauf-Animation).
+Skelette (Minion, Rogue, Warrior, Mage) mit Waffe und Lauf-Animation; Schritt 16:
+**Kampf-Animationen** - echte Schlag-Animationen (1H/2H/Dual-Wield/Bogen/Magie)
+fuer Held und Monster, Skelette fallen mit `Skeletons_Death` um).
 
 **Abgeschlossen:** `ABILITY_LOOKS.md` Kapitel 11, Schritte A-D sind umgesetzt
 (144 Icons, Look-Daten pro Faehigkeit, neue Bewegungen in `effects.ts`,
@@ -47,9 +49,11 @@ Fingerabdruck) und Schritt 14 (**Dungeon-Deko statt Lagerhalle**: Sarkophag,
 Säulenstumpf, Feuerschale, Knochen und Käfig aus Geometrie, Banner in jedem Raum,
 weniger Fass-Lager, Blut/Moos/Spinnweben/Ketten als Atmosphäre) und Schritt 15
 (**Waffe je Klasse + Monster-Vielfalt**: 13 KayKit-Waffen in den `handslot`-Bones,
-8 Klassen-Loadouts, vier Skelett-Arten mit Waffe und Animation). Geprüft mit
+8 Klassen-Loadouts, vier Skelett-Arten mit Waffe und Animation) und Schritt 16
+(**Kampf-Animationen**: jeder Cast spielt einen echten Schwung, Monster schlagen
+zu und fallen mit `Skeletons_Death` um). Geprüft mit
 `npm run typecheck` (0 Fehler), `npm run build` (grün) und `npm run check`
-(14 Kollision + 19 Kamera + 133 Dungeon + 11 Effekt + 20 Menü = **197 Checks**,
+(14 Kollision + 19 Kamera + 135 Dungeon + 11 Effekt + 20 Menü = **199 Checks**,
 0 FAIL). Zusätzlich headless gegen das echte three.js:
 alle **144 Kit-Fähigkeiten** einzeln gezündet (jede baut mindestens 3 Objekte und
 räumt sich wieder ab), 9 Effekt-Formen, 128 Sprite-Texturen, Pool-Wiederverwendung.
@@ -179,6 +183,34 @@ räumt sich wieder ab), 9 Effekt-Formen, 128 Sprite-Texturen, Pool-Wiederverwend
   `getObjectByName('handslot.r')` ins Leere und alle Waffen blieben unsichtbar.
   Headless bewiesen: geparstes Knight-/Skelett-GLB liefert die Sockets
   `handslotr` / `handslotl`, Klinge (0, 1, 0) = senkrecht nach oben.
+
+### Kampf-Animationen (Schritt 16)
+- **`src/game3d/combatClips.ts` (neu)**: laedt die drei KayKit-Kampfdateien
+  (`Rig_Medium_CombatMelee`, `_CombatRanged`, `_Special`) einmal pro Sitzung in
+  eine `Map` (Clip-Name -> `AnimationClip`). Tabellen:
+  `ATTACK_CLIPS` (pro `AttackStyle` vier bzw. drei Clips) und
+  `DEATH_CLIPS` (`Skeletons_Death`); `pickAttackClip` / `pickDeathClip` waehlen
+  zufaellig, fallen aber auf jeden vorhandenen Namen zurueck.
+- **`src/core/gear.ts`**: `AttackStyle` (`oneHanded`/`twoHanded`/`dualWield`/
+  `bow`/`magic`/`unarmed`) und `attackStyleFor(holds)` - die Waffe bestimmt die
+  Animation (Bogen > Magie > Zweihand > Einhand, zwei Dolche = Dual-Wield).
+- **`player.ts`**: `playAttack(style?)`, `attackLock` (der Schwung besitzt den
+  Koerper ~80 % der Clip-Laenge, danach blendet Idle/Laufen wieder ein),
+  Clip-Speed 1,25; die Clips werden im Hintergrund geladen, damit der Start
+  nicht wartet. `main.ts` ruft es bei **jedem** Cast (`showCastEffect`) auf -
+  Heil- und Schildzauber mit `'magic'`, alles andere mit der Waffen-Familie.
+- **`warden.ts`**: `MonsterSpec.attack` pro Art (Minion `unarmed`, Rogue
+  `dualWield`, Warrior `oneHanded`, Mage `magic`, Boss `twoHanded`); der Schlag
+  startet genau in dem Frame, in dem der Schaden faellt. Treffer-Lunge auf 0,09
+  reduziert (die Animation wirft den Koerper selbst vor). Tod: `Skeletons_Death`
+  einmal abspielen (`clampWhenFinished`), danach kurz absinken und ausblenden -
+  die alte Schrumpf-Animation ist ersetzt.
+- **Assets**: `Rig_Medium_CombatMelee.glb` (976 KB), `_CombatRanged.glb` (991 KB),
+  `_Special.glb` (903 KB) + Lizenz in `public/assets/kaykit/units/`.
+- **Pruefungen**: 2 neue Checks (135 statt 133) - jede Klasse bekommt die
+  Animations-Familie ihrer Waffen (`wayfarer` = bow, `beastcaller` = twoHanded
+  usw.), jedes Monster schwingt, was es traegt. Headless geprueft: alle **18
+  referenzierten Clip-Namen** existieren in den drei Dateien (55 Clips im Pack).
 
 
 - Raum-Größe kommt jetzt aus dem Bauplan (siehe Schritt 3), Wandring 1 Kachel
@@ -484,7 +516,11 @@ räumt sich wieder ab), 9 Effekt-Formen, 128 Sprite-Texturen, Pool-Wiederverwend
 - `src/game3d/weapons.ts` - **neu**: `WEAPON_ASSET_PATHS` (13 KayKit-Waffen),
   `WEAPON_GRIPS` (Socket-Winkel pro Waffe), `loadWeaponModels()` (einmal pro
   Sitzung), `attachWeapon`/`equipWeapons`/`unequipWeapons` - haengt das Modell in
-  `handslot.l` / `handslot.r` des Rigs.
+  `handslot.l` / `handslot.r` des Rigs, `findHandSocket` toleriert die von
+  three.js bereinigten Bone-Namen.
+- `src/game3d/combatClips.ts` - **neu**: `loadCombatClips()` (die drei
+  `Rig_Medium`-Kampfdateien), `ATTACK_CLIPS`/`DEATH_CLIPS`,
+  `pickAttackClip(style)`, `pickDeathClip()`.
 - `src/game3d/kaykit.ts` - GLTF-Loader, Templates, Platzhalter-Fallback,
   `PROP_ASSET_PATHS: Record<AssetDecorKind, string>` (die fünf geschmiedeten
   Moebel kommen aus `dungeonProps.ts` dazu), `UNIT_ASSET_PATHS` (Knight +
@@ -508,9 +544,10 @@ räumt sich wieder ab), 9 Effekt-Formen, 128 Sprite-Texturen, Pool-Wiederverwend
   einer Fähigkeit (`slash`/`shot`/`slam`/`beam`/`heal`/`shield`/`dash`/`hex`/`nova`),
   `ring`, `spark`, `update`, `dispose`, `FX_COLORS`.
 - `src/game3d/warden.ts` - `createWardens(spawns)`: vier Skelett-Arten
-  (`MONSTER_SPECS` mit Hoehe, Tinte, Lebensbalken-Breite und Leben/Schaden/Tempo-
-  Faktor), echte Idle-/Lauf-Animation aus `Rig_Medium`, Waffe in der Hand,
-  Verfolgung, Schlag, Treffer-Squash, Todes-Dissolve; Art wird aus der
+  (`MONSTER_SPECS` mit Hoehe, Tinte, Lebensbalken-Breite, Leben/Schaden/Tempo-
+  Faktor und `attack`-Stil), echte Idle-/Lauf-Animation aus `Rig_Medium`, Waffe
+  in der Hand, Verfolgung, Schlag-Animation genau im Treffer-Frame,
+  Treffer-Squash, `Skeletons_Death` + Absinken; Art wird aus der
   Spawn-Position gewuerfelt (derselbe Raum = dieselben Skelette).
 - `src/game3d/portal.ts` - `createPortal(kind, x, z, enabled)`.
 - `src/game3d/dungeonRun.ts` - `createDungeonRun(host, player, models, props)`:
@@ -518,7 +555,8 @@ räumt sich wieder ab), 9 Effekt-Formen, 128 Sprite-Texturen, Pool-Wiederverwend
   `castSkill`, `setStats`, `setLoadout`, `publishFloorMap`.
 - `src/game3d/camera.ts` - `pullInCamera` + `cameraHeightRange`. **Rein.**
 - `src/game3d/player.ts` - Knight, Animationen, `setGrid`, `teleport`,
-  `setSpeedMultiplier`, `setWeapon(holds)` (Klasse -> Waffe in der Hand).
+  `setSpeedMultiplier`, `setWeapon(holds)` (Klasse -> Waffe in der Hand),
+  `playAttack(style?)` (Schlag-Animation mit `attackLock`).
 - `src/game3d/stage.ts` - Renderer, Kamera-Follow, Orbit, `setGrid`,
   `setRoomExtent(tiles, center)` (ISO-Abstand **und** `fitLighting` fuer
   Sonne/Schatten/Nebel folgen der Raumgroesse).

@@ -23,6 +23,7 @@ import {
   CircleGeometry,
   Color,
   Group,
+  LoopOnce,
   LoopRepeat,
   Mesh,
   MeshBasicMaterial,
@@ -44,9 +45,10 @@ import {
   wardenHealth,
 } from '../core/combat';
 import { MONSTER_ROOM_KINDS, monsterWeapons } from '../core/gear';
-import type { MonsterKind } from '../core/gear';
+import type { AttackStyle, MonsterKind } from '../core/gear';
 import { moveWithSliding } from '../core/grid';
 import type { DungeonGrid, Point2 } from '../core/grid';
+import { loadCombatClips, pickAttackClip, pickDeathClip } from './combatClips';
 import { findClip, loadGltf, UNIT_ASSET_PATHS } from './kaykit';
 import { equipWeapons, loadWeaponModels } from './weapons';
 
@@ -58,6 +60,10 @@ const HIT_TIME = 0.14;
 const LUNGE_TIME = 0.22;
 /** Cross fade between idle and walk (seconds). */
 const FADE_TIME = 0.16;
+/** Attack clips play a touch faster than they were recorded. */
+const ATTACK_SPEED = 1.1;
+/** Cross fade into and out of a swing (seconds). */
+const ATTACK_FADE = 0.08;
 
 /** One monster type: model, look and how the shared combat values scale. */
 interface MonsterSpec {
@@ -75,6 +81,8 @@ interface MonsterSpec {
   readonly health: number;
   readonly damage: number;
   readonly speed: number;
+  /** Which animation family its swing uses. */
+  readonly attack: AttackStyle;
 }
 
 /**
@@ -91,6 +99,7 @@ export const MONSTER_SPECS: Readonly<Record<MonsterKind, MonsterSpec>> = {
     health: 0.7,
     damage: 0.8,
     speed: 1.12,
+    attack: 'unarmed',
   },
   rogue: {
     model: 'skeletonRogue',
@@ -101,6 +110,7 @@ export const MONSTER_SPECS: Readonly<Record<MonsterKind, MonsterSpec>> = {
     health: 0.9,
     damage: 1,
     speed: 1.18,
+    attack: 'dualWield',
   },
   warrior: {
     model: 'skeletonWarrior',
@@ -111,6 +121,7 @@ export const MONSTER_SPECS: Readonly<Record<MonsterKind, MonsterSpec>> = {
     health: 1.3,
     damage: 1.2,
     speed: 0.9,
+    attack: 'oneHanded',
   },
   mage: {
     model: 'skeletonMage',
@@ -121,6 +132,7 @@ export const MONSTER_SPECS: Readonly<Record<MonsterKind, MonsterSpec>> = {
     health: 1,
     damage: 1.15,
     speed: 0.95,
+    attack: 'magic',
   },
   boss: {
     model: 'skeletonWarrior',
@@ -131,6 +143,7 @@ export const MONSTER_SPECS: Readonly<Record<MonsterKind, MonsterSpec>> = {
     health: 1,
     damage: 1,
     speed: 1,
+    attack: 'twoHanded',
   },
 };
 
@@ -298,10 +311,11 @@ export async function createWarden(spawn: WardenSpawn): Promise<Warden> {
   const kind: MonsterKind = spawn.boss ? 'boss' : monsterKindFor(spawn);
   const spec = MONSTER_SPECS[kind];
   const holds = monsterWeapons(kind);
-  const [source, weaponModels, clips] = await Promise.all([
+  const [source, weaponModels, clips, combatClips] = await Promise.all([
     loadMonster(kind),
     loadWeaponModels(),
     loadClips(),
+    loadCombatClips(),
   ]);
 
   const root = new Group();
@@ -364,6 +378,62 @@ export async function createWarden(spawn: WardenSpawn): Promise<Warden> {
     visual.add(buildFallbackBody(spec.height, spec.tint));
   }
 
+  /* ------------------------------- attacks -------------------------------- */
+
+  /** Seconds left in which a swing owns the body instead of idle / walk. */
+  let attackLock = 0;
+  /** The swing that is playing right now. */
+  let attackAction: AnimationAction | null = null;
+  /** How long the death animation needs (0.3 = no death clip available). */
+  let deathLength = DEATH_TIME;
+
+  /** One swing, picked from the family that fits the monster's weapon. */
+  const playAttack = (): void => {
+    if (!animation) {
+      return;
+    }
+    const clip = pickAttackClip(combatClips, spec.attack);
+    if (!clip) {
+      return;
+    }
+    attackAction?.fadeOut(ATTACK_FADE);
+    const action = animation.mixer.clipAction(clip);
+    action.reset();
+    action.setLoop(LoopOnce, 1);
+    action.clampWhenFinished = false;
+    action.timeScale = ATTACK_SPEED;
+    action.fadeIn(ATTACK_FADE).play();
+    animation.idle?.fadeOut(ATTACK_FADE);
+    animation.run?.fadeOut(ATTACK_FADE);
+    animation.active = null;
+    attackAction = action;
+    attackLock = Math.max(0.2, (clip.duration / ATTACK_SPEED) * 0.7);
+  };
+
+  /** A defeated skeleton falls over before it sinks into the floor. */
+  const playDeath = (): void => {
+    if (!animation) {
+      deathLength = 0.3;
+      return;
+    }
+    const clip = pickDeathClip(combatClips);
+    if (!clip) {
+      deathLength = DEATH_TIME;
+      return;
+    }
+    attackAction?.fadeOut(0.05);
+    animation.idle?.fadeOut(0.12);
+    animation.run?.fadeOut(0.12);
+    const action = animation.mixer.clipAction(clip);
+    action.reset();
+    action.setLoop(LoopOnce, 1);
+    action.clampWhenFinished = true;
+    action.timeScale = 1;
+    action.fadeIn(0.08).play();
+    animation.active = null;
+    deathLength = clip.duration;
+  };
+
   // Soft blob shadow: cheap and it keeps the figure on the floor.
   const blob = new Mesh(
     new CircleGeometry(0.5, 20),
@@ -409,6 +479,7 @@ export async function createWarden(spawn: WardenSpawn): Promise<Warden> {
     alive = false;
     deathTimer = 0;
     bar.setVisible(false);
+    playDeath();
     return true;
   };
 
@@ -425,16 +496,21 @@ export async function createWarden(spawn: WardenSpawn): Promise<Warden> {
     bar.group.rotation.y = Math.atan2(camera.x - posX, camera.z - posZ);
 
     if (!alive) {
-      // A defeated monster shrinks into the floor and then leaves the scene.
+      // The skeleton falls over, then the corpse sinks away.
       if (root.visible) {
         deathTimer += step;
-        const progress = Math.min(1, deathTimer / DEATH_TIME);
-        root.scale.setScalar(Math.max(0.001, 1 - progress * 0.92));
-        visual.position.y = -progress * 0.45;
-        root.position.y = -progress * 0.15;
-        if (progress >= 1) {
-          root.visible = false;
-          gone = true;
+        if (animation) {
+          animation.mixer.update(step);
+        }
+        const fadeStart = Math.max(0.2, deathLength - 0.25);
+        if (deathTimer >= fadeStart) {
+          const progress = Math.min(1, (deathTimer - fadeStart) / 0.25);
+          root.scale.setScalar(Math.max(0.001, 1 - progress * 0.55));
+          root.position.y = -progress * 0.18;
+          if (progress >= 1) {
+            root.visible = false;
+            gone = true;
+          }
         }
       }
       return 0;
@@ -478,6 +554,8 @@ export async function createWarden(spawn: WardenSpawn): Promise<Warden> {
         attackTimer = WARDEN_ATTACK_INTERVAL;
         damage = damagePerHit;
         lunge = LUNGE_TIME;
+        // The swing animation is the hit: it starts exactly when damage lands.
+        playAttack();
       }
 
       // Turn towards the hero (KayKit models look towards +Z).
@@ -496,7 +574,13 @@ export async function createWarden(spawn: WardenSpawn): Promise<Warden> {
 
     if (animation) {
       // Real walk and idle clips from the KayKit library instead of a bob.
-      if (moving && animation.active !== 'run' && animation.run) {
+      if (attackLock > 0) {
+        // A swing owns the body until it is nearly done.
+        attackLock = Math.max(0, attackLock - step);
+        if (attackLock === 0) {
+          animation.active = null;
+        }
+      } else if (moving && animation.active !== 'run' && animation.run) {
         animation.run.reset().fadeIn(FADE_TIME).play();
         animation.idle?.fadeOut(FADE_TIME);
         animation.active = 'run';
@@ -505,7 +589,7 @@ export async function createWarden(spawn: WardenSpawn): Promise<Warden> {
         animation.run?.fadeOut(FADE_TIME);
         animation.active = 'idle';
       }
-      if (animation.run && moving) {
+      if (animation.run && moving && attackLock === 0) {
         animation.run.timeScale = Math.min(1.6, Math.max(0.6, speed / WARDEN_SPEED));
       }
       animation.mixer.update(step);
@@ -515,8 +599,11 @@ export async function createWarden(spawn: WardenSpawn): Promise<Warden> {
     // on the stand-in body - the rig brings its own idle motion.
     const squash = hitPulse > 0 ? hitPulse / HIT_TIME : 0;
     const bob = animation ? 0 : Math.sin(elapsed * 2.6 + phase) * 0.022;
+    // The swing animation already throws the body forward, so only a nudge is left.
+    const lungeReach = animation ? 0.09 : 0.2;
     visual.position.y = bob - squash * 0.06;
-    visual.position.z = lunge > 0 ? Math.sin((1 - lunge / LUNGE_TIME) * Math.PI) * 0.2 : 0;
+    visual.position.z =
+      lunge > 0 ? Math.sin((1 - lunge / LUNGE_TIME) * Math.PI) * lungeReach : 0;
     visual.scale.set(1 + squash * 0.07, 1 - squash * 0.09, 1 + squash * 0.07);
 
     return damage;

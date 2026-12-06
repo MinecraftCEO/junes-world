@@ -208,7 +208,12 @@ async function main(): Promise<void> {
       setHealth: (health, maxHealth) => hud.setHealth(health, maxHealth),
       showBanner: (title, subtitle) => hud.showBanner(title, subtitle),
       flashDamage: () => hud.flashDamage(),
-      showCastEffect: (cast) => effects.cast(cast),
+      showCastEffect: (cast) => {
+        effects.cast(cast);
+        // Heals and shields raise a hand, every other cast swings the weapon.
+        const conjuring = cast.fx === 'heal' || cast.fx === 'shield';
+        player.playAttack(conjuring ? 'magic' : undefined);
+      },
       showSkillEffect: (color, x, z, size) => effects.ring(color, x, z, size),
       showHitEffect: (x, z, killed) => effects.spark(x, z, killed),
       // Every gate that opens pays a talent point, the floor guardian pays three.

@@ -102,6 +102,44 @@ export function classWeapons(classId: ClassId): readonly WeaponHold[] {
   return CLASS_WEAPONS[classId] ?? CLASS_WEAPONS.wayfarer;
 }
 
+/**
+ * How a character swings its weapons. The style picks the animation family:
+ * one and two handed melee, dual wield, bow or magic.
+ */
+export type AttackStyle =
+  | 'oneHanded'
+  | 'twoHanded'
+  | 'dualWield'
+  | 'bow'
+  | 'magic'
+  | 'unarmed';
+
+/**
+ * The attack style that fits a loadout. Ranged beats steel, magic beats melee,
+ * a two handed weapon beats a one handed one - so the animation always matches
+ * what the model is actually holding.
+ */
+export function attackStyleFor(holds: readonly WeaponHold[]): AttackStyle {
+  if (holds.length === 0) {
+    return 'unarmed';
+  }
+  const weapons = new Set(holds.map((hold) => hold.weapon));
+  if (weapons.has('bow')) {
+    return 'bow';
+  }
+  if (weapons.has('staff') || weapons.has('wand') || weapons.has('spellbook')) {
+    return 'magic';
+  }
+  if (weapons.has('axeTwo') || weapons.has('swordTwoHanded')) {
+    return 'twoHanded';
+  }
+  // Two daggers (the skeleton rogue) swing from both hands.
+  if (holds.length === 2 && weapons.size === 1 && weapons.has('dagger')) {
+    return 'dualWield';
+  }
+  return 'oneHanded';
+}
+
 /** The four skeleton monsters plus the floor guardian. */
 export type MonsterKind = 'minion' | 'rogue' | 'warrior' | 'mage' | 'boss';
 

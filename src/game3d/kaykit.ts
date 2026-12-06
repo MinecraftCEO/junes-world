@@ -34,6 +34,10 @@ export const UNIT_ASSET_PATHS = {
   /** Shared Rig_Medium clips: idle, walk and run for every character. */
   idleClips: `${BASE}/units/Rig_Medium_General.glb`,
   movementClips: `${BASE}/units/Rig_Medium_MovementBasic.glb`,
+  /** Combat set: melee swings, bow and magic casts, skeleton deaths. */
+  meleeClips: `${BASE}/units/Rig_Medium_CombatMelee.glb`,
+  rangedClips: `${BASE}/units/Rig_Medium_CombatRanged.glb`,
+  specialClips: `${BASE}/units/Rig_Medium_Special.glb`,
 } as const;
 
 /** First clip whose name matches one of the wanted names (case insensitive). */

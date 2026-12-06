@@ -131,6 +131,28 @@ Alle fünf laufen mit denselben `Rig_Medium`-Clips wie der Held (Idle und Laufen
 stehen also nicht mehr steif herum. Welche Art ein Platz bekommt, entscheidet
 seine Position - derselbe Raum hat also immer dieselben Skelette.
 
+## Kampf-Animationen (KayKit Character Animations)
+
+Held und Monster stehen im Kampf nicht mehr still – jeder Schlag ist eine echte
+Animation aus dem KayKit-Character-Animations-Pack (`Rig_Medium`):
+
+| Waffe | Animationen (eine wird zufällig gewählt) |
+|---|---|
+| Schwert, Axt, Dolch | `Melee_1H_Attack_Chop` / `Slice_Diagonal` / `Slice_Horizontal` / `Stab` |
+| Zweihänder, Zweihandaxt | `Melee_2H_Attack_Chop` / `Slice` / `Spin` / `Stab` |
+| zwei Dolche | `Melee_Dualwield_Attack_Chop` / `Slice` / `Stab` |
+| Bogen | `Ranged_Bow_Release` / `Draw`, `Ranged_1H_Shoot` |
+| Stab, Zauberstab, Buch | `Ranged_Magic_Shoot` / `Spellcasting` / `Raise` |
+| ohne Waffe | `Melee_Unarmed_Attack_Punch_A` / `Kick` |
+
+- Der Held spielt den Schlag bei **jedem Cast** – auch im Auto-Fight. Heil- und
+  Schildzauber nehmen die Magie-Animation, alles andere die Waffe.
+- Jedes Monster schlägt mit seiner eigenen Familie zu, genau in dem Moment, in
+  dem der Schaden fällt.
+- Besiegte Skelette fallen mit `Skeletons_Death` um und sinken danach weg.
+- Welche Familie benutzt wird, entscheidet `attackStyleFor(holds)` in
+  `src/core/gear.ts` – also die Waffe, die der Charakter wirklich hält.
+
 ## Der Floor: Startraum + Pufferräume + Endraum
 
 Ein Floor besteht aus **1 Startraum + 10 bis 25 Pufferräumen + 1 Endraum**, alle

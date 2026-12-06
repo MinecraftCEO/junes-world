@@ -13,6 +13,7 @@ import {
   CircleGeometry,
   CylinderGeometry,
   Group,
+  LoopOnce,
   LoopRepeat,
   Mesh,
   MeshBasicMaterial,
@@ -24,8 +25,10 @@ import type { AnimationAction, AnimationClip, Object3D } from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { moveWithSliding } from '../core/grid';
 import type { DungeonGrid } from '../core/grid';
-import type { WeaponHold } from '../core/gear';
+import { attackStyleFor } from '../core/gear';
+import type { AttackStyle, WeaponHold } from '../core/gear';
 import type { MoveVector } from '../core/input';
+import { loadCombatClips, pickAttackClip } from './combatClips';
 import { loadGltf, findClip, UNIT_ASSET_PATHS } from './kaykit';
 import { equipWeapons, loadWeaponModels, unequipWeapons } from './weapons';
 
@@ -38,6 +41,10 @@ const ACCELERATION = 18;
 const TURN_SPEED = 14;
 const RUN_THRESHOLD = 0.18;
 const FADE_TIME = 0.18;
+/** Attack clips play a little faster than they were recorded. */
+const ATTACK_SPEED = 1.25;
+/** Cross fade into and out of an attack (seconds). */
+const ATTACK_FADE = 0.07;
 
 export interface Player {
   /** Root object: add it to the scene and read its live position. */
@@ -63,6 +70,12 @@ export interface Player {
    * KayKit knight only - the fallback figure has no hand sockets.
    */
   setWeapon(holds: readonly WeaponHold[]): Promise<void>;
+  /**
+   * Plays one attack animation. Without a style the weapons decide (bow, one
+   * handed, two handed, dual wield or magic); heal and shield casts pass 'magic'
+   * so the hero raises a hand instead of swinging a sword.
+   */
+  playAttack(style?: AttackStyle): void;
 }
 
 interface AnimationSet {
@@ -206,6 +219,45 @@ export async function createPlayer(): Promise<Player> {
     }
     unequipWeapons(equipped);
     equipped = models ? equipWeapons(character, holds, models) : [];
+    attackStyle = attackStyleFor(holds);
+  };
+
+  /* ------------------------------- attacks -------------------------------- */
+
+  /** Which swing family the current class weapons use. */
+  let attackStyle: AttackStyle = 'oneHanded';
+  /** The attack clip that is playing right now. */
+  let attackAction: AnimationAction | null = null;
+  /** Seconds left in which an attack owns the body instead of idle / run. */
+  let attackLock = 0;
+  /** Combat clips arrive in the background; a cast before that has no swing. */
+  let combatClips: ReadonlyMap<string, AnimationClip> | null = null;
+  void loadCombatClips().then((loaded) => {
+    combatClips = loaded;
+  });
+
+  const playAttack = (style?: AttackStyle): void => {
+    if (!animation || !combatClips) {
+      return;
+    }
+    const clip = pickAttackClip(combatClips, style ?? attackStyle);
+    if (!clip) {
+      return;
+    }
+    // Fade the previous swing out, so two quick casts do not blend into mush.
+    attackAction?.fadeOut(ATTACK_FADE);
+    const action = animation.mixer.clipAction(clip);
+    action.reset();
+    action.setLoop(LoopOnce, 1);
+    action.clampWhenFinished = false;
+    action.timeScale = ATTACK_SPEED;
+    action.fadeIn(ATTACK_FADE).play();
+    animation.idle?.fadeOut(ATTACK_FADE);
+    animation.run?.fadeOut(ATTACK_FADE);
+    animation.active = null;
+    attackAction = action;
+    // Hand the body back shortly before the clip ends, so walking resumes.
+    attackLock = Math.max(0.18, (clip.duration / ATTACK_SPEED) * 0.8);
   };
 
   const setGrid = (next: DungeonGrid): void => {
@@ -260,7 +312,13 @@ export async function createPlayer(): Promise<Player> {
 
     if (animation) {
       const moving = speed > RUN_THRESHOLD;
-      if (moving && animation.active !== 'run' && animation.run) {
+      if (attackLock > 0) {
+        // A swing owns the body until it is nearly done; walking resumes after.
+        attackLock = Math.max(0, attackLock - step);
+        if (attackLock === 0) {
+          animation.active = null;
+        }
+      } else if (moving && animation.active !== 'run' && animation.run) {
         animation.run.reset().fadeIn(FADE_TIME).play();
         animation.idle?.fadeOut(FADE_TIME);
         animation.active = 'run';
@@ -269,7 +327,7 @@ export async function createPlayer(): Promise<Player> {
         animation.run?.fadeOut(FADE_TIME);
         animation.active = 'idle';
       }
-      if (animation.run && moving) {
+      if (animation.run && moving && attackLock === 0) {
         animation.run.timeScale = Math.min(1.6, Math.max(0.6, speed / MOVE_SPEED));
       }
       animation.mixer.update(step);
@@ -289,5 +347,6 @@ export async function createPlayer(): Promise<Player> {
     teleport,
     setSpeedMultiplier,
     setWeapon,
+    playAttack,
   };
 }
