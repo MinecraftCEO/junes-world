@@ -1,4 +1,4 @@
-# Dungeon Starter 3D - Step 2
+# Dungeon Starter 3D
 
 Ein 3D-Dungeon-Crawler im Browser: **Vite + TypeScript (strict) + three.js**.
 Spielbar ist ein ganzer Floor: ein Startraum, 10 bis 25 Pufferräume und ein
