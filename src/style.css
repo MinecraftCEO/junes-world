@@ -1,0 +1,1560 @@
+/* Dungeon Starter 3D - mobile first HUD styles. */
+
+:root {
+  --hud-bg: rgba(10, 14, 20, 0.72);
+  --hud-border: rgba(255, 255, 255, 0.14);
+  --text: #eef2f8;
+  --text-dim: #a7b2c2;
+  --accent-class: #ffb454;
+  --accent-tree: #6ea8ff;
+  --accent-ultima: #b07bff;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #05070a;
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+#game-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* ---------------------------------- HUD ---------------------------------- */
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud__top {
+  position: absolute;
+  top: calc(var(--safe-top) + 10px);
+  left: calc(var(--safe-left) + 12px);
+  right: calc(var(--safe-right) + 12px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hud__topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hud__title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.hud__fs {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--hud-border);
+  background: var(--hud-bg);
+  color: var(--text);
+  pointer-events: auto;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.hud__fs svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud__fs:active {
+  border-color: rgba(110, 168, 255, 0.75);
+}
+
+.hud__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud__view {
+  min-width: 54px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(110, 168, 255, 0.55);
+  background: rgba(12, 22, 36, 0.85);
+  color: #cfe2ff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  pointer-events: auto;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.hud__view:active {
+  border-color: #8fc0ff;
+  color: #ffffff;
+}
+
+body.view-wow .hud__view {
+  border-color: rgba(255, 180, 84, 0.8);
+  background: rgba(42, 28, 10, 0.88);
+  color: #ffd8a3;
+}
+
+.hud__zoomhint {
+  display: block;
+  margin: 0;
+  max-width: 46ch;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: #ffd8a3;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+/* -------------------------------- minimap -------------------------------- */
+
+.minimap {
+  position: absolute;
+  top: calc(var(--safe-top) + 92px);
+  right: calc(var(--safe-right) + 12px);
+  width: 120px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--hud-border);
+  background: var(--hud-bg);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 12;
+}
+
+.minimap__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Keeps the floor map out of the skill cluster on short screens. */
+  max-height: min(30vh, 210px);
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.minimap__key {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(8, 12, 18, 0.92);
+  color: var(--text);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+}
+
+body.mode-touch .minimap__key {
+  display: none;
+}
+
+.minimap__hint {
+  display: none;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+}
+
+/* Enlarged: dim fullscreen layer, tap anywhere (or M) to close it again. */
+.minimap--expanded {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border: none;
+  border-radius: 0;
+  background: rgba(4, 6, 10, 0.8);
+  backdrop-filter: blur(3px);
+  z-index: 25;
+}
+
+.minimap--expanded .minimap__canvas {
+  width: auto;
+  height: auto;
+  max-width: min(86vw, 560px);
+  max-height: 70vh;
+  border: 1px solid var(--hud-border);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+}
+
+.minimap--expanded .minimap__hint {
+  display: block;
+}
+
+.minimap--expanded .minimap__key {
+  display: none;
+}
+
+.hud__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--hud-border);
+  background: var(--hud-bg);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+}
+
+.chip--door {
+  color: #ffbdbd;
+  border-color: rgba(255, 110, 110, 0.45);
+  background: rgba(60, 14, 14, 0.72);
+}
+
+.hud__hint {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-dim);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.hint-touch {
+  display: none;
+}
+
+body.mode-touch .hint-touch {
+  display: inline;
+}
+
+body.mode-touch .hint-keyboard {
+  display: none;
+}
+
+/* ------------------------------- joystick -------------------------------- */
+
+.stick {
+  position: absolute;
+  left: calc(var(--safe-left) + 18px);
+  bottom: calc(var(--safe-bottom) + 18px);
+  width: 132px;
+  height: 132px;
+  pointer-events: auto;
+  touch-action: none;
+  opacity: 0.94;
+}
+
+.stick__base {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.12), rgba(8, 12, 18, 0.55) 70%),
+    var(--hud-bg);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 0 22px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+.stick__knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(120, 140, 170, 0.25));
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+  will-change: transform;
+}
+
+.stick--active .stick__base {
+  border-color: rgba(110, 168, 255, 0.65);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 0 26px rgba(110, 168, 255, 0.18);
+}
+
+/* -------------------------------- skills --------------------------------- */
+
+.hud__skills {
+  /* Dungeon Hunter style cluster: one big ultimate with a fan of five skills. */
+  position: absolute;
+  right: calc(var(--safe-right) + 10px);
+  bottom: calc(var(--safe-bottom) + 10px);
+  width: 240px;
+  height: 236px;
+  pointer-events: none;
+  transform: scale(var(--cluster-scale, 1));
+  transform-origin: bottom right;
+}
+
+.skill {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.16), rgba(9, 13, 19, 0.9) 72%);
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: none;
+  pointer-events: auto;
+  transition: transform 90ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+  z-index: 1;
+}
+
+/* Fan around the ultimate: 138 px radius, 22.5 degree steps (centre 190 / 186). */
+.skill[data-slot='0'] {
+  left: 28px;
+  top: 162px;
+}
+
+.skill[data-slot='1'] {
+  left: 39px;
+  top: 109px;
+}
+
+.skill[data-slot='2'] {
+  left: 68px;
+  top: 64px;
+}
+
+.skill[data-slot='3'] {
+  left: 113px;
+  top: 35px;
+}
+
+.skill[data-slot='4'] {
+  left: 166px;
+  top: 24px;
+}
+
+.skill--class {
+  border-color: rgba(255, 180, 84, 0.55);
+}
+
+.skill--tree {
+  border-color: rgba(110, 168, 255, 0.55);
+}
+
+.skill--ultima {
+  width: 88px;
+  height: 88px;
+  right: 6px;
+  bottom: 6px;
+  border-width: 3px;
+  border-color: rgba(176, 123, 255, 0.8);
+  box-shadow: 0 8px 24px rgba(120, 60, 200, 0.5);
+  z-index: 2;
+}
+
+.skill__icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.skill__icon svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.skill--class .skill__icon {
+  color: var(--accent-class);
+}
+
+.skill--tree .skill__icon {
+  color: var(--accent-tree);
+}
+
+.skill--ultima .skill__icon {
+  color: var(--accent-ultima);
+}
+
+.skill--ultima .skill__icon svg {
+  width: 42px;
+  height: 42px;
+}
+
+.skill__label {
+  /* The arc is too tight for labels; names live in the tooltip and aria-label. */
+  display: none;
+}
+
+.skill__key {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(8, 12, 18, 0.92);
+  color: var(--text);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+}
+
+body.mode-touch .skill__key {
+  display: none;
+}
+
+.skill__cd {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(rgba(6, 9, 14, 0.78) calc(var(--cd, 0) * 360deg), rgba(0, 0, 0, 0) 0);
+  pointer-events: none;
+}
+
+.skill--pressed {
+  transform: scale(0.92);
+  border-color: #ffffff;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.55);
+}
+
+/* ------------------------------ overlays --------------------------------- */
+
+.boot,
+.rotate {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: radial-gradient(circle at 50% 40%, #131a24, #05070a 75%);
+  transition: opacity 260ms ease;
+}
+
+.boot__spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.18);
+  border-top-color: var(--accent-class);
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.boot__text {
+  margin: 0;
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.boot--hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rotate {
+  display: none;
+}
+
+.rotate__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.rotate__text {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
+/* Only touch devices that are held upright get the rotate hint. */
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate {
+    display: flex;
+  }
+}
+
+/* Small phones in landscape: scale the whole skill cluster down, so the arc
+   positions stay correct instead of drifting apart. */
+@media (max-height: 430px) {
+  :root {
+    --cluster-scale: 0.74;
+  }
+
+  .stick {
+    width: 112px;
+    height: 112px;
+  }
+
+  .stick__knob {
+    width: 50px;
+    height: 50px;
+    margin: -25px 0 0 -25px;
+  }
+}
+
+/* Coarse pointers get a slightly larger cluster (unless the screen is short). */
+@media (pointer: coarse) and (min-height: 431px) {
+  :root {
+    --cluster-scale: 1.04;
+  }
+}
+
+/* --------------------------- run status chips ---------------------------- */
+
+.chip--room {
+  color: #e8eef8;
+  border-color: rgba(160, 190, 230, 0.4);
+}
+
+.chip--gate-locked {
+  color: #ffbdbd;
+  border-color: rgba(255, 110, 110, 0.45);
+  background: rgba(60, 14, 14, 0.72);
+}
+
+.chip--gate-open {
+  color: #b6f5d8;
+  border-color: rgba(80, 220, 160, 0.5);
+  background: rgba(10, 40, 30, 0.72);
+}
+
+/* Unspent talent points: a chip that is a button, so a phone can tap it. */
+.chip--talent {
+  gap: 4px;
+  color: #ffe6a8;
+  border-color: rgba(255, 200, 90, 0.55);
+  background: rgba(52, 38, 8, 0.8);
+  font-family: inherit;
+  cursor: pointer;
+  animation: talent-glow 1.8s ease-in-out infinite;
+}
+
+.chip--talent[hidden] {
+  display: none;
+}
+
+@keyframes talent-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(255, 200, 90, 0);
+  }
+  50% {
+    box-shadow: 0 0 12px rgba(255, 200, 90, 0.45);
+  }
+}
+
+/* ------------------------------- health bar ------------------------------ */
+
+.hud__health {
+  position: relative;
+  width: min(46vw, 240px);
+  height: 16px;
+  border-radius: 999px;
+  border: 1px solid var(--hud-border);
+  background: rgba(8, 11, 16, 0.8);
+  overflow: hidden;
+  backdrop-filter: blur(6px);
+}
+
+.hud__health-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6ee7a0, #3fbf72);
+  transition: width 140ms linear, background 200ms linear;
+}
+
+.hud__health--low .hud__health-fill {
+  background: linear-gradient(90deg, #ff8a5c, #d93b3b);
+  animation: health-pulse 900ms ease-in-out infinite;
+}
+
+.hud__health-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f2f6fb;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
+@keyframes health-pulse {
+  50% {
+    filter: brightness(1.35);
+  }
+}
+
+/* -------------------------------- banner --------------------------------- */
+
+.banner {
+  position: absolute;
+  left: 50%;
+  top: 26%;
+  transform: translate(-50%, -8px);
+  min-width: 220px;
+  max-width: min(70vw, 460px);
+  padding: 9px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--hud-border);
+  background: rgba(8, 12, 18, 0.84);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms ease;
+  z-index: 14;
+}
+
+.banner--show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.banner__title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffd8a3;
+}
+
+.banner__text {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-dim);
+}
+
+/* ------------------------- fade and damage flash ------------------------- */
+
+/* The black layer between two rooms (below the boot overlay, above the HUD). */
+.fade {
+  position: absolute;
+  inset: 0;
+  background: #04060a;
+  opacity: 0;
+  transition: opacity 240ms ease;
+  pointer-events: none;
+  z-index: 28;
+}
+
+/* Red vignette when a warden lands a hit on the hero. */
+.hurt {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(190, 30, 30, 0) 52%,
+    rgba(190, 30, 30, 0.32) 100%
+  );
+}
+
+.hurt--active {
+  opacity: 1;
+  transition: opacity 60ms ease;
+}
+
+/* A skill press while the slot is still cooling down. */
+.skill--blocked {
+  animation: skill-blocked 160ms ease;
+}
+
+@keyframes skill-blocked {
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+/* ------------------------------ auto fight ------------------------------- */
+
+.hud__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud__toggle {
+  height: 38px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--hud-border);
+  background: var(--hud-bg);
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  transition: border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+
+.hud__toggle-icon {
+  display: inline-flex;
+  width: 17px;
+  height: 17px;
+}
+
+.hud__toggle-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud__toggle:active {
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+/* The character sheet button keeps the blue camera-button look. */
+.hud__toggle--hero {
+  border-color: rgba(110, 168, 255, 0.55);
+  background: rgba(12, 22, 36, 0.85);
+  color: #cfe2ff;
+}
+
+/* Auto fight on: the button glows red and the whole screen gets a red rim. */
+.hud__toggle--on {
+  border-color: rgba(255, 110, 96, 0.9);
+  background: rgba(48, 12, 10, 0.9);
+  color: #ffd0c8;
+  box-shadow: 0 0 16px rgba(255, 90, 70, 0.4);
+}
+
+body.auto-fight .hud::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 46px rgba(255, 70, 55, 0.26), inset 0 0 0 1px rgba(255, 90, 70, 0.34);
+  animation: auto-fight-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes auto-fight-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ------------------------- title, creation, saves ------------------------ */
+
+.menu {
+  position: absolute;
+  inset: 0;
+  z-index: 27;
+  display: none;
+  padding: calc(var(--safe-top) + 10px) 10px calc(var(--safe-bottom) + 10px);
+  background: radial-gradient(circle at 50% 18%, rgba(24, 36, 54, 0.97), rgba(4, 6, 10, 0.985) 72%);
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.menu--open {
+  display: flex;
+}
+
+.menu__panel {
+  width: min(980px, 100%);
+  margin: 0 auto;
+  padding: 14px 14px 22px;
+  border-radius: 18px;
+  border: 1px solid var(--hud-border);
+  background: rgba(9, 13, 20, 0.97);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.menu__view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.menu__view--title {
+  min-height: 70vh;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+}
+
+.menu__logo {
+  margin: 0;
+  font-size: clamp(26px, 6vw, 44px);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: 0 6px 24px rgba(255, 180, 84, 0.3);
+}
+
+.menu__tagline {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.menu__main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(320px, 100%);
+}
+
+.menu__button {
+  height: 46px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid var(--hud-border);
+  background: rgba(16, 24, 34, 0.95);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.menu__button:active:not(:disabled) {
+  border-color: #ffffff;
+}
+
+.menu__button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.menu__button--primary {
+  border-color: rgba(255, 180, 84, 0.75);
+  background: linear-gradient(180deg, rgba(72, 46, 12, 0.95), rgba(44, 27, 6, 0.95));
+  color: #ffd8a3;
+  box-shadow: 0 8px 22px rgba(255, 160, 60, 0.2);
+}
+
+.menu__button--danger {
+  border-color: rgba(255, 110, 96, 0.6);
+  color: #ffc4bc;
+}
+
+.menu__link {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-tree);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.menu__header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.menu__headline {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.menu__note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+
+.menu__hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.menu__warn {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 110, 96, 0.5);
+  background: rgba(52, 12, 10, 0.7);
+  font-size: 11px;
+  line-height: 1.4;
+  color: #ffc4bc;
+}
+
+.menu__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--hud-border);
+  background: rgba(13, 19, 27, 0.85);
+}
+
+.menu__section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.menu__section-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffd8a3;
+}
+
+.menu__section-note {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.menu__subhead {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.menu__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pill-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--hud-border);
+  background: rgba(14, 20, 28, 0.9);
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pill--active {
+  border-color: rgba(110, 168, 255, 0.85);
+  background: rgba(20, 36, 58, 0.95);
+  color: #ffffff;
+}
+
+/* ------------------------- step-by-step creation -------------------------- */
+
+.menu__step {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffd8a3;
+}
+
+.steps {
+  display: flex;
+  gap: 6px;
+}
+
+.step {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--hud-border);
+  background: rgba(12, 18, 26, 0.9);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.step--done {
+  border-color: rgba(110, 168, 255, 0.5);
+  color: #cfe2ff;
+}
+
+.step--active {
+  border-color: rgba(255, 180, 84, 0.9);
+  background: rgba(58, 36, 8, 0.95);
+  color: #ffd8a3;
+  box-shadow: 0 0 14px rgba(255, 180, 84, 0.25);
+}
+
+/* The six buttons of the picked class + tree as a preview. */
+.skillchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skillchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--hud-border);
+  background: rgba(12, 18, 26, 0.9);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.skillchip__icon {
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+}
+
+.skillchip__icon svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.skillchip--class {
+  color: var(--accent-class);
+  border-color: rgba(255, 180, 84, 0.5);
+}
+
+.skillchip--tree {
+  color: var(--accent-tree);
+  border-color: rgba(110, 168, 255, 0.5);
+}
+
+.skillchip--ultima {
+  color: var(--accent-ultima);
+  border-color: rgba(176, 123, 255, 0.6);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--hud-border);
+  background: rgba(14, 20, 28, 0.9);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:active {
+  border-color: #ffffff;
+}
+
+.card--active {
+  border-color: rgba(110, 168, 255, 0.85);
+  background: rgba(20, 36, 58, 0.95);
+  box-shadow: 0 0 16px rgba(110, 168, 255, 0.24);
+}
+
+.card__name {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.card__role {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-class);
+}
+
+.card__detail {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-dim);
+}
+
+.card__trees {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent-tree);
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(110, 168, 255, 0.45);
+  background: rgba(12, 22, 36, 0.9);
+  color: #cfe2ff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Derived combat values (what the race bonuses actually do). */
+.statline {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 6px;
+}
+
+.statline__item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--hud-border);
+  background: rgba(12, 18, 26, 0.9);
+}
+
+.statline__label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.statline__value {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #e8f2ff;
+}
+
+/* The three talent trees of a class, side by side on wide screens. */
+.tree-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+
+.tree {
+  border-radius: 12px;
+  border: 1px solid var(--hud-border);
+  background: rgba(11, 16, 24, 0.9);
+  overflow: hidden;
+}
+
+.tree--open {
+  border-color: rgba(110, 168, 255, 0.55);
+}
+
+.tree__head {
+  width: 100%;
+  padding: 9px 11px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  border: none;
+  background: rgba(16, 24, 34, 0.95);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tree__name {
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.tree__theme {
+  flex: 1 1 100%;
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--text-dim);
+}
+
+.tree__count {
+  margin-left: auto;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-tree);
+}
+
+.tree__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 11px 12px;
+}
+
+.rank {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rank__title {
+  margin: 0;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffd8a3;
+}
+
+.rank__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.talent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+.talent__name {
+  font-weight: 800;
+  color: #e8f2ff;
+}
+
+.talent__effect {
+  color: var(--text-dim);
+}
+
+.talent--ultimate .talent__name {
+  color: var(--accent-ultima);
+}
+
+/* Character sheet: every talent row can take a point. */
+.tree--spend .tree__head {
+  cursor: default;
+}
+
+.talent__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.talent__points {
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--hud-border);
+  font-weight: 800;
+  color: #cfe2ff;
+}
+
+.talent__bonus {
+  color: #9fe8c4;
+  font-weight: 700;
+}
+
+.talent--learned .talent__points {
+  color: #ffe6a8;
+  border-color: rgba(255, 200, 90, 0.5);
+}
+
+.talent--maxed .talent__points {
+  color: #111;
+  background: #ffd479;
+  border-color: #ffd479;
+}
+
+.talent__spend {
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 200, 90, 0.55);
+  background: rgba(52, 38, 8, 0.9);
+  color: #ffe6a8;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.talent__spend:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.menu__input {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--hud-border);
+  background: rgba(8, 12, 18, 0.95);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.menu__input:focus {
+  border-color: rgba(110, 168, 255, 0.85);
+  box-shadow: 0 0 0 2px rgba(110, 168, 255, 0.2);
+}
+
+.menu__footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.menu__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 12px;
+  border-radius: 14px;
+  border: 1px dashed var(--hud-border);
+}
+
+/* The save slot list: one card per character. */
+.savelist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 8px;
+}
+
+.savecard {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--hud-border);
+  background: rgba(14, 20, 28, 0.9);
+}
+
+.savecard--active {
+  border-color: rgba(255, 180, 84, 0.8);
+  box-shadow: 0 0 18px rgba(255, 180, 84, 0.18);
+}
+
+.savecard__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.savecard__name {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.savecard__slot {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.savecard__meta {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #cfe2ff;
+}
+
+.savecard__stats {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.savecard__talents {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #ffe6a8;
+}
+
+.savecard__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.savecard__actions .menu__button {
+  flex: 1 1 0;
+  height: 38px;
+  font-size: 10.5px;
+  padding: 0 8px;
+}
+

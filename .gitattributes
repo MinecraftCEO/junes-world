@@ -1,0 +1,15 @@
+# Binary assets must never be line-ending converted.
+*.glb binary
+*.png binary
+*.jpg binary
+*.bin binary
+*.ico binary
+
+# Text files keep LF so the build works on every machine.
+*.gltf text eol=lf
+*.ts text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.css text eol=lf
+*.html text eol=lf

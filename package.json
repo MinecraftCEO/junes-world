@@ -1,0 +1,22 @@
+{
+  "name": "dungeon-starter-3d",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Dungeon Hunter style 3D dungeon crawler starter (Vite + TypeScript + three.js)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "check": "esbuild src/core/grid.ts --bundle --format=esm --platform=node --outfile=tmp/grid.mjs --log-level=error && esbuild src/core/input.ts --bundle --format=esm --platform=node --outfile=tmp/input.mjs --log-level=error && esbuild src/game3d/camera.ts --bundle --format=esm --platform=node --outfile=tmp/camera.mjs --log-level=error && esbuild src/core/dungeon.ts --bundle --format=esm --platform=node --outfile=tmp/dungeon.mjs --log-level=error && esbuild src/core/combat.ts --bundle --format=esm --platform=node --outfile=tmp/combat.mjs --log-level=error && esbuild src/core/trigger.ts --bundle --format=esm --platform=node --outfile=tmp/trigger.mjs --log-level=error && esbuild src/core/pathfinding.ts --bundle --format=esm --platform=node --outfile=tmp/pathfinding.mjs --log-level=error && esbuild src/core/autoFight.ts --bundle --format=esm --platform=node --outfile=tmp/autoFight.mjs --log-level=error && esbuild src/core/character.ts --bundle --format=esm --platform=node --outfile=tmp/character.mjs --log-level=error && esbuild src/core/stats.ts --bundle --format=esm --platform=node --outfile=tmp/stats.mjs --log-level=error && esbuild src/core/talents.ts --bundle --format=esm --platform=node --outfile=tmp/talents.mjs --log-level=error && esbuild src/core/saves.ts --bundle --format=esm --platform=node --outfile=tmp/saves.mjs --log-level=error && esbuild src/core/kits.ts --bundle --format=esm --platform=node --outfile=tmp/kits.mjs --log-level=error && esbuild src/core/skills.ts --bundle --format=esm --platform=node --outfile=tmp/skills.mjs --log-level=error && esbuild src/game3d/effects.ts --bundle --external:three --format=esm --platform=node --outfile=tmp/effects.mjs --log-level=error && esbuild src/ui/mainMenu.ts --bundle --format=esm --platform=node --outfile=tmp/mainMenu.mjs --log-level=error && esbuild src/core/roomLayout.ts --bundle --format=esm --platform=node --outfile=tmp/roomLayout.mjs --log-level=error && esbuild src/core/gear.ts --bundle --format=esm --platform=node --outfile=tmp/gear.mjs --log-level=error && node tools/check-collision.mjs && node tools/check-camera.mjs && node tools/check-dungeon.mjs && node tools/check-effects.mjs && node tools/check-menu.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}
